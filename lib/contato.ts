@@ -1,5 +1,7 @@
 // Dados de contato do escritório, num lugar só — aparecem na home e no rodapé.
 
+export const NOME = "Val de Almeida Jr — escritório de arte";
+
 export const ENDERECO = {
   linha1: "Rua Visconde de Ouro Preto, 139",
   bairro: "Consolação",
@@ -16,7 +18,7 @@ export const ENDERECO = {
  * o Google abre um balão "Place info couldn't load" por cima do mapa, porque
  * não tem um identificador de lugar para resolver.
  */
-export const COORDENADAS = { lat: -23.549864, lng: -46.651373 };
+const COORDENADAS = { lat: -23.549864, lng: -46.651373 };
 
 /**
  * Mapa embutido, na forma sem chave de API (maps.google.com + output=embed).
@@ -47,7 +49,6 @@ export const TELEFONES = [
 // como veio porque foi pedido assim — se um dia o token expirar, o endereço sem
 // ele continua funcionando: https://www.instagram.com/valalmeidajrgaleria
 export const INSTAGRAM_URL = "https://www.instagram.com/valalmeidajrgaleria?stkn=ZDNlZDc0MzIxNw==";
-export const INSTAGRAM_NOME = "Val Almeida Jr";
 export const INSTAGRAM_ARROBA = "@valalmeidajrgaleria";
 
 // O Facebook veio como link /share/1J7vWsFp1o/, que é um redirecionamento e

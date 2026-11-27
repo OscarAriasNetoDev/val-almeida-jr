@@ -10,3 +10,6 @@ next-env.d.ts
 /_handoff
 .gstack/
 /_pendentes
+*.tsbuildinfo
+/test-results
+/playwright-report

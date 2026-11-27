@@ -1,40 +1,40 @@
 // Importa as imagens do acervo para public/obras/ e separa as pendentes.
 //
-//   node scripts/importar-imagens.mjs
+//   npm run importar-imagens
 //
-// 1. Cada obra do CATALOGO (scripts/catalogo.mjs) vira public/obras/<slug>.jpg,
-//    reencodada com no máximo 1800px no lado maior e orientação EXIF aplicada.
-// 2. Toda imagem das pastas de origem que NÃO está no catálogo é copiada para
+// 1. Cada obra do catálogo (scripts/catalogo.mjs) vira public/obras/<id>.jpg,
+//    reencodada no tamanho máximo e com a orientação EXIF aplicada.
+// 2. Os dados das obras são gravados em lib/acervo.json, que o site lê.
+// 3. Toda imagem das pastas de origem que NÃO está no catálogo é copiada para
 //    _pendentes/ — são os arquivos sem nome de artista e/ou sem medida no nome.
 //    Os originais nunca são movidos nem alterados.
-// 3. Imprime a tabela (slug, proporção) usada para preencher lib/data.ts.
 
 import sharp from "sharp";
-import { readdirSync, statSync, mkdirSync, copyFileSync, existsSync, rmSync, readFileSync } from "node:fs";
+import { readdirSync, statSync, mkdirSync, copyFileSync, existsSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { CATALOGO, DUPLICADAS, GRAVURAS } from "./catalogo.mjs";
+import { ORIGEM } from "./origem.mjs";
+import { gerarIds, slugify } from "./ids.mjs";
+import { LADO_MAX } from "../lib/miniaturas.mjs";
 
-// As gravuras entram junto: sao catalogadas pelo nome do arquivo, nao a mao.
+// As gravuras entram junto: são catalogadas pelo nome do arquivo, não à mão.
 const TUDO = [...CATALOGO, ...GRAVURAS];
 
-const ORIGEM = "c:/Programação/Val/imagem";
+// Confere tudo antes de apagar qualquer coisa.
+const faltando = TUDO.filter((o) => !existsSync(path.join(ORIGEM, o.src)));
+if (faltando.length) {
+  console.error(`arquivo do catálogo não encontrado:\n  ${faltando.map((o) => o.src).join("\n  ")}`);
+  process.exit(1);
+}
+
 // Varre a raiz e qualquer subpasta que exista — a organização da pasta de
 // origem muda com o tempo, então nada de lista fixa.
 const PASTAS = [".", ...readdirSync(ORIGEM).filter((f) => statSync(path.join(ORIGEM, f)).isDirectory())];
 const EXT = /\.(jpe?g|png|webp|tiff?)$/i;
 const DESTINO = path.join(process.cwd(), "public", "obras");
+const DADOS = path.join(process.cwd(), "lib", "acervo.json");
 const PENDENTES = path.join(process.cwd(), "_pendentes");
-const LADO_MAX = 1800;
-
-function slugify(s) {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 const hashDe = (f) => createHash("sha1").update(readFileSync(f)).digest("hex");
 
@@ -43,17 +43,13 @@ rmSync(DESTINO, { recursive: true, force: true });
 mkdirSync(DESTINO, { recursive: true });
 
 const usados = new Set();
-const linhas = [];
+const registros = [];
+const ids = gerarIds(TUDO);
 
-for (const obra of TUDO) {
+for (const [i, obra] of TUDO.entries()) {
+  const id = ids[i];
   const full = path.join(ORIGEM, obra.src);
-  if (!existsSync(full)) throw new Error(`arquivo do catálogo não encontrado: ${obra.src}`);
   usados.add(hashDe(full));
-
-  const dims = obra.alt == null ? slugify(obra.titulo ?? "") : obra.prof ? `${obra.alt}x${obra.larg}x${obra.prof}` : `${obra.alt}x${obra.larg}`;
-  let slug = [slugify(obra.artista), slugify(String(dims))].filter(Boolean).join("-");
-  let n = 2;
-  while (linhas.some((l) => l.slug === slug)) slug = `${slugify(obra.artista)}-${dims}-${n++}`;
 
   const img = sharp(full).rotate();
   const md = await img.metadata();
@@ -64,15 +60,33 @@ for (const obra of TUDO) {
   await img
     .resize({ width: LADO_MAX, height: LADO_MAX, fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 86, mozjpeg: true })
-    .toFile(path.join(DESTINO, `${slug}.jpg`));
+    .toFile(path.join(DESTINO, `${id}.jpg`));
 
-  linhas.push({ slug, obra, w, h, ratio: +(w / h).toFixed(4) });
+  // JSON.stringify omite o que está undefined. A nota de conferência (revisar)
+  // fica só no catálogo: o que entra aqui é publicado.
+  registros.push({
+    id,
+    artist: slugify(obra.artista),
+    artistName: obra.artista,
+    title: obra.titulo,
+    year: obra.ano,
+    technique: obra.tecnica,
+    h: obra.alt,
+    w: obra.larg,
+    d: obra.prof,
+    ratio: +(w / h).toFixed(3),
+    medium: obra.meio,
+    sold: obra.vendido || undefined,
+    note: obra.nota,
+  });
 }
 
-// ---- 2. pendentes ----
+// ---- 2. dados do site, uma obra por linha ----
+writeFileSync(DADOS, `[\n${registros.map((r) => `  ${JSON.stringify(r)}`).join(",\n")}\n]\n`);
+
+// ---- 3. pendentes ----
 const DUPLICADAS_DIR = path.join(PENDENTES, "fotos-duplicadas");
 rmSync(PENDENTES, { recursive: true, force: true });
-mkdirSync(PENDENTES, { recursive: true });
 mkdirSync(DUPLICADAS_DIR, { recursive: true });
 
 const nomesDuplicados = new Set(DUPLICADAS.map((f) => path.basename(f)));
@@ -101,10 +115,7 @@ for (const pasta of PASTAS) {
   }
 }
 
-// ---- 3. relatório ----
-console.log(`obras em public/obras/: ${linhas.length}`);
+// ---- 4. relatório ----
+console.log(`obras em public/obras/ e lib/acervo.json: ${registros.length}`);
 console.log(`imagens copiadas para _pendentes/: ${nPend}`);
-console.log(`fotos repetidas em _pendentes/fotos-duplicadas/: ${nDup}\n`);
-for (const l of linhas) {
-  console.log(`${l.slug.padEnd(42)} ratio ${String(l.ratio).padEnd(7)} ${l.w}x${l.h}px  ${l.obra.artista}`);
-}
+console.log(`fotos repetidas em _pendentes/fotos-duplicadas/: ${nDup}`);

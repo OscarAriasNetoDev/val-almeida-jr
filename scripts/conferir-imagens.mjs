@@ -13,8 +13,8 @@ import sharp from "sharp";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { CATALOGO } from "./catalogo.mjs";
+import { ORIGEM } from "./origem.mjs";
 
-const ORIGEM = "c:/Programação/Val/imagem";
 const EXT = /\.(jpe?g|png|webp|tiff?)$/i;
 
 const RE_DIM = /(\d{1,4}(?:[.,]\d+)?)\s*[x×X]\s*(\d{1,4}(?:[.,]\d+)?)(?:\s*[x×X]\s*(\d{1,4}(?:[.,]\d+)?))?/g;

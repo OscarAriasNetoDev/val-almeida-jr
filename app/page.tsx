@@ -1,43 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Button, SocialLinks } from "@/components/ui";
+import { Button, Filters, SocialLinks, opcoesDeMeio, type FiltroMeio } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { ArtistCard, GalleryGrid } from "@/components/cards";
 import { Lightbox } from "@/components/modals";
 import { useLang } from "@/components/LangProvider";
-import { ARTISTS, ARTWORKS, I18N, MEDIUMS, artworkSrc, workCaption, workLabel } from "@/lib/data";
-import type { Artwork, Medium } from "@/lib/data";
-import { EMAIL, ENDERECO, MAPS_EMBED_URL, MAPS_URL } from "@/lib/contato";
-
-// O acervo ainda não registra obras vendidas, então o filtro aqui é por meio.
-// O selo "Vendida" e o recorte por disponibilidade continuam no código, presos
-// a HAS_SOLD (lib/data.ts): marcar sold: true numa obra traz os dois de volta.
-type Filtro = "todas" | Medium;
+import { ARTISTS, ARTWORKS, I18N, artworkSrc, countWorks, workCaption, workLabel } from "@/lib/data";
+import type { Artwork } from "@/lib/data";
+import { EMAIL, ENDERECO, MAPS_EMBED_URL, MAPS_URL, TELEFONES } from "@/lib/contato";
 
 /** Quantas obras a home mostra antes de mandar para o acervo completo. */
 const DESTAQUES = 12;
 
-/** Artistas visíveis antes de abrir a lista inteira. São 73 no acervo. */
+/** Artistas visíveis antes de abrir a lista inteira. */
 const ARTISTAS_VISIVEIS = 12;
 
 function scrollToId(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-interface LightboxState {
-  works: Artwork[];
-  index: number;
+  document.getElementById(id)?.scrollIntoView({ block: "start" });
 }
 
 export default function HomePage() {
   const { lang } = useLang();
-  const [filtro, setFiltro] = useState<Filtro>("todas");
-  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  // O acervo ainda não registra obras vendidas, então o filtro aqui é por meio.
+  const [filtro, setFiltro] = useState<FiltroMeio>("todas");
+  const [ampliada, setAmpliada] = useState(false);
   const [todosArtistas, setTodosArtistas] = useState(false);
   const t = I18N[lang];
   const pt = lang === "pt";
@@ -45,16 +36,11 @@ export default function HomePage() {
   // A obra em destaque é sorteada a cada carregamento, entre as disponíveis.
   // O sorteio roda depois da montagem: no HTML pré-renderizado o destaque ainda
   // não existe, e assim o servidor e o cliente não divergem na hidratação.
-  const disponiveis = useMemo(() => ARTWORKS.filter((w) => !w.sold), []);
   const [heroWork, setHeroWork] = useState<Artwork | null>(null);
   useEffect(() => {
+    const disponiveis = ARTWORKS.filter((w) => !w.sold);
     setHeroWork(disponiveis[Math.floor(Math.random() * disponiveis.length)]);
-  }, [disponiveis]);
-
-  const filtros: { key: Filtro; label: string }[] = [
-    { key: "todas", label: t.allFilter },
-    ...MEDIUMS.map((m) => ({ key: m as Filtro, label: m })),
-  ];
+  }, []);
 
   const artistasVisiveis = todosArtistas ? ARTISTS : ARTISTS.slice(0, ARTISTAS_VISIVEIS);
 
@@ -62,7 +48,7 @@ export default function HomePage() {
   const destaques = filtradas.slice(0, DESTAQUES);
 
   return (
-    <div className="app home">
+    <div className="app">
       <Header />
       <main>
         {/* ---------- Hero ---------- */}
@@ -75,7 +61,7 @@ export default function HomePage() {
               ))}
             </div>
             <div className="hero-actions">
-              <Button variant="primary" icon="arrow-right" onClick={() => scrollToId("acervo")}>
+              <Button icon="arrow-right" onClick={() => scrollToId("acervo")}>
                 {t.nav[1]}
               </Button>
               <Button variant="secondary" onClick={() => scrollToId("artistas")}>
@@ -88,7 +74,8 @@ export default function HomePage() {
                 pular de tamanho. A obra usa "contain", então nunca é recortada. */}
             <button
               className="frame"
-              onClick={() => heroWork && setLightbox({ works: [heroWork], index: 0 })}
+              onClick={() => setAmpliada(true)}
+              disabled={!heroWork}
               aria-label={heroWork ? workLabel(heroWork) : undefined}
             >
               {heroWork && (
@@ -97,7 +84,7 @@ export default function HomePage() {
                   src={artworkSrc(heroWork)}
                   alt={workLabel(heroWork)}
                   fill
-                  sizes="(max-width: 1080px) 92vw, 40vw"
+                  sizes="(max-width: 640px) 92vw, (max-width: 980px) 420px, 40vw"
                   /* "eager", não "priority": o preload do priority vai no HTML
                      pré-renderizado, e a obra em destaque só é sorteada no cliente. */
                   loading="eager"
@@ -105,8 +92,12 @@ export default function HomePage() {
               )}
             </button>
             <div className="cap">
-              <span className="t">{heroWork ? workLabel(heroWork) : ""}</span>
-              <span className="l">{heroWork ? workCaption(heroWork) : ""}</span>
+              {heroWork && (
+                <>
+                  <span className="t">{workLabel(heroWork)}</span>
+                  <span className="l">{workCaption(heroWork, lang)}</span>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -115,27 +106,21 @@ export default function HomePage() {
         <section id="artistas" className="band-alt">
           <div className="container-wide sec">
             <div className="sec-head">
-              <div>
-                <h2 className="serif-title">{t.featuredArtists}</h2>
-              </div>
+              <h2 className="serif-title">{t.featuredArtists}</h2>
               <span className="count">
                 {ARTISTS.length} {pt ? "artistas" : "artists"}
               </span>
             </div>
             <div className="grid-artists">
               {artistasVisiveis.map((a) => (
-                <Link key={a.id} href={`/acervo?artista=${a.id}`} className="artist-link">
-                  <ArtistCard artist={a} />
-                </Link>
+                <ArtistCard key={a.id} artist={a} />
               ))}
             </div>
             {!todosArtistas && (
               <div className="carregar-mais">
-                <button className="btn btn-secondary" onClick={() => setTodosArtistas(true)}>
-                  {pt
-                    ? `Ver todos os ${ARTISTS.length} artistas`
-                    : `See all ${ARTISTS.length} artists`}
-                </button>
+                <Button variant="secondary" onClick={() => setTodosArtistas(true)}>
+                  {pt ? `Ver todos os ${ARTISTS.length} artistas` : `See all ${ARTISTS.length} artists`}
+                </Button>
               </div>
             )}
           </div>
@@ -144,41 +129,26 @@ export default function HomePage() {
         {/* ---------- Acervo ---------- */}
         <section id="acervo" className="container-wide sec">
           <div className="sec-head">
-            <div>
-              <h2 className="serif-title">{t.featuredWorks}</h2>
-            </div>
+            <h2 className="serif-title">{t.featuredWorks}</h2>
             <Link className="btn btn-ghost" href="/acervo">
               {pt ? "Ver acervo completo" : "See full collection"}
               <Icon name="arrow-right" size={16} />
             </Link>
           </div>
           <div className="filterbar">
-            <div className="filters">
-              {filtros.map((f) => (
-                <button key={f.key} className={filtro === f.key ? "on" : ""} onClick={() => setFiltro(f.key)}>
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <Filters options={opcoesDeMeio(lang)} value={filtro} onChange={setFiltro} />
             <span className="count">
-              {pt
-                ? `${destaques.length} de ${filtradas.length} ${t.works[filtradas.length === 1 ? 0 : 1]}`
-                : `${destaques.length} of ${filtradas.length} ${t.works[filtradas.length === 1 ? 0 : 1]}`}
+              {destaques.length} {pt ? "de" : "of"} {countWorks(filtradas.length, lang)}
             </span>
           </div>
-          <GalleryGrid
-            works={destaques}
-            onOpen={(w) => setLightbox({ works: destaques, index: destaques.indexOf(w) })}
-          />
+          <GalleryGrid works={destaques} />
         </section>
 
         {/* ---------- Contato ---------- */}
         <section id="contato" className="band-alt">
           <div className="container-wide sec">
             <div className="sec-head">
-              <div>
-                <h2 className="serif-title">{pt ? "Contato" : "Contact"}</h2>
-              </div>
+              <h2 className="serif-title">{t.nav[2]}</h2>
             </div>
             <div className="contact-grid">
               <div className="contact-info">
@@ -188,9 +158,9 @@ export default function HomePage() {
                   </h4>
                   <p>
                     <a href={MAPS_URL} target="_blank" rel="noopener noreferrer">
-                      Rua Visconde de Ouro Preto, 139 · Consolação
+                      {ENDERECO.linha1} · {ENDERECO.bairro}
                       <br />
-                      São Paulo · SP · 01303-060
+                      {ENDERECO.cidade} · {ENDERECO.uf} · {ENDERECO.cep}
                     </a>
                   </p>
                 </div>
@@ -199,9 +169,9 @@ export default function HomePage() {
                     <Icon name="clock" size={15} /> {pt ? "Horário" : "Hours"}
                   </h4>
                   <p>
-                    {pt ? "Segunda a sexta · 10h – 17h" : "Mon–Fri · 10am – 5pm"}
+                    {t.hours}
                     <br />
-                    {pt ? "Visitas com agendamento" : "Visits by appointment"}
+                    {t.byAppointment}
                   </p>
                   {/* As redes vêm logo abaixo do horário, sem título próprio. */}
                   <SocialLinks className="contact-social" />
@@ -219,9 +189,11 @@ export default function HomePage() {
                     <Icon name="phone" size={15} /> {pt ? "Telefone" : "Phone"}
                   </h4>
                   <p>
-                    <a href="tel:+551130883240">+55 11 3088-3240</a>
-                    <br />
-                    <a href="tel:+5531988787858">+55 31 98878-7858</a>
+                    {TELEFONES.map((tel) => (
+                      <a key={tel.href} href={tel.href}>
+                        {tel.texto}
+                      </a>
+                    ))}
                   </p>
                 </div>
               </div>
@@ -240,21 +212,13 @@ export default function HomePage() {
                   {pt ? "Abrir no Google Maps" : "Open in Google Maps"}
                 </a>
               </div>
-              </div>
+            </div>
           </div>
         </section>
       </main>
       <Footer />
 
-      {lightbox && (
-        <Lightbox
-          works={lightbox.works}
-          index={lightbox.index}
-          setIndex={(i) => setLightbox({ ...lightbox, index: i })}
-          onClose={() => setLightbox(null)}
-          lang={lang}
-        />
-      )}
+      {ampliada && heroWork && <Lightbox works={[heroWork]} start={0} onClose={() => setAmpliada(false)} />}
     </div>
   );
 }

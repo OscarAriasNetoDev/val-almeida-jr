@@ -10,26 +10,36 @@ interface LangContextValue {
 
 const LangContext = createContext<LangContextValue | null>(null);
 
+const CHAVE = "vda-lang";
+
 export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("pt");
 
-  // Restaura preferência salva e mantém o <html lang> sincronizado.
+  // Restaura a preferência salva. O try cobre o navegador que bloqueia o
+  // armazenamento: ler o localStorage ali lança erro.
   useEffect(() => {
-    const saved = window.localStorage.getItem("vda-lang");
-    if (saved === "pt" || saved === "en") setLangState(saved);
+    try {
+      const saved = window.localStorage.getItem(CHAVE);
+      if (saved === "pt" || saved === "en") setLangState(saved);
+    } catch {
+      // sem armazenamento, o site abre em português
+    }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  }, [lang]);
 
   const setLang = (next: Lang) => {
     setLangState(next);
-    window.localStorage.setItem("vda-lang", next);
-    document.documentElement.lang = next === "pt" ? "pt-BR" : "en";
+    try {
+      window.localStorage.setItem(CHAVE, next);
+    } catch {
+      // a escolha vale só nesta visita
+    }
   };
 
-  return (
-    <LangContext.Provider value={{ lang, setLang }}>
-      {children}
-    </LangContext.Provider>
-  );
+  return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;
 }
 
 export function useLang() {

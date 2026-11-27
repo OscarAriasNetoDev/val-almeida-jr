@@ -18,6 +18,9 @@ import path from "node:path";
 
 const ORIGEM = "c:/Programação/Val/logo.jpeg";
 const DESTINO = path.join(process.cwd(), "public");
+// Cobre a logo mais alta do site (86px) em tela de densidade 2x. O tamanho
+// impresso aqui é o que components/ui.tsx declara no <Image>.
+const LARGURA = 720;
 
 // mesmas cores dos tokens em app/globals.css
 const VERSOES = [
@@ -42,10 +45,9 @@ for (const { arquivo, rgb } of VERSOES) {
     rgba[i * 4 + 2] = rgb[2];
     rgba[i * 4 + 3] = 255 - data[i]; // branco -> transparente, preto -> opaco
   }
-  await sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } })
+  const saida = await sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .resize({ width: LARGURA })
     .png({ compressionLevel: 9 })
     .toFile(path.join(DESTINO, arquivo));
-  console.log(`${arquivo}  ${info.width}x${info.height}`);
+  console.log(`${arquivo}  ${saida.width}x${saida.height}`);
 }
-
-console.log(`\nproporção: ${(info.width / info.height).toFixed(3)}`);

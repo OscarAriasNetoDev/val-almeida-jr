@@ -6,21 +6,30 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
     "build:pages": "node scripts/build-pages.mjs",
     "publicar-preview": "node scripts/publicar-preview.mjs",
     "importar-imagens": "node scripts/importar-imagens.mjs",
-    "gerar-logo": "node scripts/gerar-logo.mjs"
+    "gerar-logo": "node scripts/gerar-logo.mjs",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "npm run build:pages && playwright test"
   },
   "dependencies": {
-    "next": "15.5.4",
-    "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "next": "15.5.29",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
   },
   "devDependencies": {
+    "@playwright/test": "1.59.1",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "sharp": "^0.35.5",
     "typescript": "^5"
+  },
+  "type": "module",
+  "overrides": {
+    "sharp": "$sharp",
+    "postcss": "^8.5.10"
   }
 }

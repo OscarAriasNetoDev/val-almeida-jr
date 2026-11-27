@@ -1,5 +1,5 @@
 // Catálogo curado do acervo — mapeia cada arquivo de imagem original
-// (em c:/Programação/Val/imagem) para os metadados da obra.
+// (pasta definida em scripts/origem.mjs) para os metadados da obra.
 //
 // Os dados vêm dos nomes dos arquivos. A convenção de medida foi confirmada
 // comparando com a proporção real das fotos: ALTURA × LARGURA, em cm.
@@ -166,9 +166,10 @@ export const DUPLICADAS = [
 
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { ORIGEM } from "./origem.mjs";
 
 const PASTA_GRAVURAS = "GRAVURAS";
-const ORIGEM_GRAVURAS = path.join("c:/Programação/Val/imagem", PASTA_GRAVURAS);
+const ORIGEM_GRAVURAS = path.join(ORIGEM, PASTA_GRAVURAS);
 
 // Grafias a unificar. A da direita e a que vai para o site.
 const NOME_CANONICO = {

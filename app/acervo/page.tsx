@@ -6,57 +6,53 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Icon from "@/components/Icon";
 import { GalleryGrid } from "@/components/cards";
-import { Lightbox } from "@/components/modals";
+import { Button, Filters, opcoesDeMeio, type FiltroMeio } from "@/components/ui";
 import { useLang } from "@/components/LangProvider";
-import { ARTISTS, ARTWORKS, HAS_SOLD, I18N, MEDIUMS, dimLabel, workArea } from "@/lib/data";
-import type { Artwork, Medium } from "@/lib/data";
+import { ARTISTS, ARTWORKS, HAS_SOLD, I18N, combinaBusca, countWorks, workArea } from "@/lib/data";
 
 type SortKey = "artista" | "maior" | "acervo";
 // Sem obra vendida no acervo, o recorte de disponibilidade sai do ar e o filtro
-// passa a ser por meio. Marcar sold: true em qualquer obra reacende os dois.
+// passa a ser por meio. Marcar vendido: true no catálogo reacende os dois.
 type Status = "todas" | "disponiveis" | "vendidas";
-type Filtro = "todas" | Medium;
 
 /**
- * Obras por lote. Com 335 no acervo, jogar tudo de uma vez faria o visitante
- * baixar dezenas de megabytes antes de ver qualquer coisa — no GitHub Pages as
- * imagens são servidas no tamanho original, sem otimização.
+ * Obras por lote: jogar o acervo inteiro de uma vez faria o visitante baixar
+ * dezenas de megabytes antes de ver qualquer coisa.
  */
 const POR_LOTE = 60;
 
-function AcervoContent() {
+/** O filtro de artista mora no endereço (?artista=id), para o link valer. */
+function escolherArtista(id: string) {
+  window.history.replaceState(null, "", id ? `?artista=${id}` : window.location.pathname);
+}
+
+function Acervo({ artistaDaUrl }: { artistaDaUrl: string }) {
   const { lang } = useLang();
   const pt = lang === "pt";
   const t = I18N[lang];
 
-  // artista pode vir da home: /acervo?artista=leda-catunda
-  const artistaInicial = useSearchParams().get("artista") ?? "";
+  // um id que não existe vale como "todos"
+  const artist = ARTISTS.some((a) => a.id === artistaDaUrl) ? artistaDaUrl : "";
 
   const [query, setQuery] = useState("");
-  const [artist, setArtist] = useState(artistaInicial);
   const [status, setStatus] = useState<Status>("todas");
-  const [meio, setMeio] = useState<Filtro>("todas");
+  const [meio, setMeio] = useState<FiltroMeio>("todas");
   const [sort, setSort] = useState<SortKey>("artista");
-  const [lightbox, setLightbox] = useState<{ works: Artwork[]; index: number } | null>(null);
   const [lote, setLote] = useState(1);
 
   const works = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const list = ARTWORKS.filter((w) => {
       if (artist && w.artist !== artist) return false;
       if (status === "vendidas" && !w.sold) return false;
       if (status === "disponiveis" && w.sold) return false;
       if (meio !== "todas" && w.medium !== meio) return false;
-      if (!q) return true;
-      const campos = [w.artistName, w.title, w.technique, w.year, w.medium, dimLabel(w), w.note];
-      return campos.join(" ").toLowerCase().includes(q);
+      return combinaBusca(w, query);
     });
 
-    return [...list].sort((a, b) => {
+    return list.sort((a, b) => {
       if (sort === "maior") return workArea(b) - workArea(a);
       if (sort === "artista") {
-        const porNome = a.artistName.localeCompare(b.artistName, "pt");
-        return porNome !== 0 ? porNome : workArea(b) - workArea(a);
+        return a.artistName.localeCompare(b.artistName, "pt") || workArea(b) - workArea(a);
       }
       return 0; // ordem do acervo
     });
@@ -69,18 +65,12 @@ function AcervoContent() {
   const visiveis = works.slice(0, lote * POR_LOTE);
   const faltam = works.length - visiveis.length;
 
-  const wlabel = t.works[works.length === 1 ? 0 : 1];
   const limpar = query !== "" || artist !== "" || status !== "todas" || meio !== "todas";
 
   const filtrosStatus: { key: Status; label: string }[] = [
     { key: "todas", label: t.allFilter },
     { key: "disponiveis", label: t.available },
     { key: "vendidas", label: t.sold },
-  ];
-
-  const filtrosMeio: { key: Filtro; label: string }[] = [
-    { key: "todas", label: t.allFilter },
-    ...MEDIUMS.map((m) => ({ key: m as Filtro, label: m })),
   ];
 
   const ordenacoes: { key: SortKey; label: string }[] = [
@@ -102,7 +92,7 @@ function AcervoContent() {
           </p>
         </section>
 
-        <section className="container-wide" style={{ paddingBottom: "var(--space-9)" }}>
+        <section className="container-wide acervo-obras">
           {/* Busca por texto */}
           <div className="search-bar">
             <span className="icon">
@@ -124,20 +114,14 @@ function AcervoContent() {
 
           {/* Meio (ou disponibilidade, quando houver obra vendida) + artista */}
           <div className="acervo-filtros">
-            <div className="filters">
-              {(HAS_SOLD ? filtrosStatus : filtrosMeio).map((f) => (
-                <button
-                  key={f.key}
-                  className={(HAS_SOLD ? status : meio) === f.key ? "on" : ""}
-                  onClick={() => (HAS_SOLD ? setStatus(f.key as Status) : setMeio(f.key as Filtro))}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            {HAS_SOLD ? (
+              <Filters options={filtrosStatus} value={status} onChange={setStatus} />
+            ) : (
+              <Filters options={opcoesDeMeio(lang)} value={meio} onChange={setMeio} />
+            )}
             <label className="select-field">
               <span>{t.artist}</span>
-              <select value={artist} onChange={(e) => setArtist(e.target.value)}>
+              <select value={artist} onChange={(e) => escolherArtista(e.target.value)}>
                 <option value="">{pt ? "Todos os artistas" : "All artists"}</option>
                 {ARTISTS.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -150,21 +134,16 @@ function AcervoContent() {
 
           {/* Ordenação + contagem */}
           <div className="acervo-toolbar">
-            <div className="filters">
-              {ordenacoes.map((o) => (
-                <button key={o.key} className={sort === o.key ? "on" : ""} onClick={() => setSort(o.key)}>
-                  {o.label}
-                </button>
-              ))}
-            </div>
+            <Filters options={ordenacoes} value={sort} onChange={setSort} />
             <span className="count">
-              {visiveis.length === works.length ? works.length : `${visiveis.length} / ${works.length}`} {wlabel}
+              {faltam > 0 && `${visiveis.length} / `}
+              {countWorks(works.length, lang)}
               {limpar && (
                 <button
                   className="reset"
                   onClick={() => {
                     setQuery("");
-                    setArtist("");
+                    escolherArtista("");
                     setStatus("todas");
                     setMeio("todas");
                   }}
@@ -179,18 +158,14 @@ function AcervoContent() {
             <>
               {/* O lightbox recebe só o que está visível, para a seta "próxima"
                   não saltar para uma obra que ainda não carregou. */}
-              <GalleryGrid
-                works={visiveis}
-                cols={4}
-                onOpen={(w) => setLightbox({ works: visiveis, index: visiveis.indexOf(w) })}
-              />
+              <GalleryGrid works={visiveis} cols={4} eager={4} />
               {faltam > 0 && (
                 <div className="carregar-mais">
-                  <button className="btn btn-secondary" onClick={() => setLote((n) => n + 1)}>
+                  <Button variant="secondary" onClick={() => setLote((n) => n + 1)}>
                     {pt
                       ? `Carregar mais ${Math.min(faltam, POR_LOTE)} de ${faltam}`
                       : `Load ${Math.min(faltam, POR_LOTE)} more of ${faltam}`}
-                  </button>
+                  </Button>
                 </div>
               )}
             </>
@@ -205,24 +180,20 @@ function AcervoContent() {
         </section>
       </main>
       <Footer />
-
-      {lightbox && (
-        <Lightbox
-          works={lightbox.works}
-          index={lightbox.index}
-          setIndex={(i) => setLightbox({ ...lightbox, index: i })}
-          onClose={() => setLightbox(null)}
-          lang={lang}
-        />
-      )}
     </div>
   );
 }
 
+function AcervoDaUrl() {
+  // artista pode vir da home: /acervo?artista=leda-catunda
+  return <Acervo artistaDaUrl={useSearchParams().get("artista") ?? ""} />;
+}
+
 export default function AcervoPage() {
+  // O fallback é o que vai no HTML estático: o acervo sem filtro de artista.
   return (
-    <Suspense fallback={<div className="app" />}>
-      <AcervoContent />
+    <Suspense fallback={<Acervo artistaDaUrl="" />}>
+      <AcervoDaUrl />
     </Suspense>
   );
 }

@@ -1,59 +1,64 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Icon from "./Icon";
-import { artworkSrc, dimLabel, workLabel, I18N } from "@/lib/data";
-import type { Artwork, Lang } from "@/lib/data";
+import { useLang } from "./LangProvider";
+import { useModal } from "./useModal";
+import { artworkSrc, techniqueLabel, workLabel, I18N } from "@/lib/data";
+import type { Artwork } from "@/lib/data";
 
-interface LightboxProps {
+/** Obra a ampliar, junto da lista pela qual as setas passeiam. */
+export interface Selecao {
   works: Artwork[];
-  index: number;
-  setIndex: (i: number) => void;
-  onClose: () => void;
-  lang: Lang;
+  start: number;
 }
 
-export function Lightbox({ works, index, setIndex, onClose, lang }: LightboxProps) {
+export function Lightbox({ works, start, onClose }: Selecao & { onClose: () => void }) {
+  const { lang } = useLang();
   const t = I18N[lang];
+  const [index, setIndex] = useState(start);
+  const ref = useModal(onClose);
   const work = works[index];
   const total = works.length;
+  const technique = techniqueLabel(work, lang);
 
-  const prev = useCallback(() => setIndex((index - 1 + total) % total), [index, total, setIndex]);
-  const next = useCallback(() => setIndex((index + 1) % total), [index, total, setIndex]);
+  const andar = (passo: number) => setIndex((i) => (i + passo + total) % total);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") prev();
-      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") andar(-1);
+      if (e.key === "ArrowRight") andar(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, prev, next]);
+  });
 
   return (
-    <div className="overlay" onClick={onClose}>
-      <button className="modal-close" onClick={onClose} aria-label="Fechar">
+    <div ref={ref} className="overlay" role="dialog" aria-modal="true" aria-label={workLabel(work)} onClick={onClose}>
+      <button className="modal-close" onClick={onClose} aria-label={t.close}>
         <Icon name="x" size={20} />
       </button>
       <div className="lb" onClick={(e) => e.stopPropagation()}>
         <div className="lb-stage">
           <div className="lb-art">
+            {/* key: cada obra ganha um <img> novo, senão a foto anterior fica na
+                tela sob a legenda da seguinte até esta carregar. */}
             <Image
+              key={work.id}
               src={artworkSrc(work)}
               alt={workLabel(work)}
               fill
-              sizes="(max-width: 900px) 92vw, 62vw"
+              sizes="(max-width: 980px) 92vw, 62vw"
               priority
             />
           </div>
           {total > 1 && (
             <>
-              <button className="lb-nav prev" onClick={prev} aria-label="Anterior">
+              <button className="lb-nav prev" onClick={() => andar(-1)} aria-label={t.previous}>
                 <Icon name="chevron-left" size={18} />
               </button>
-              <button className="lb-nav next" onClick={next} aria-label="Próxima">
+              <button className="lb-nav next" onClick={() => andar(1)} aria-label={t.next}>
                 <Icon name="chevron-right" size={18} />
               </button>
             </>
@@ -63,7 +68,7 @@ export function Lightbox({ works, index, setIndex, onClose, lang }: LightboxProp
           {/* O nome do artista + a medida são o rótulo da obra — não há título próprio. */}
           <h3 className="ti">{workLabel(work)}</h3>
           {work.sold && <span className="tag-sold static">{t.soldTag}</span>}
-          {(work.title || work.technique || work.year !== null) && (
+          {(work.title || technique || work.year) && (
             <dl>
               {work.title && (
                 <>
@@ -71,13 +76,13 @@ export function Lightbox({ works, index, setIndex, onClose, lang }: LightboxProp
                   <dd>{work.title}</dd>
                 </>
               )}
-              {work.technique && (
+              {technique && (
                 <>
                   <dt>{t.technique}</dt>
-                  <dd>{work.technique}</dd>
+                  <dd>{technique}</dd>
                 </>
               )}
-              {work.year !== null && (
+              {work.year && (
                 <>
                   <dt>{t.year}</dt>
                   <dd>{work.year}</dd>

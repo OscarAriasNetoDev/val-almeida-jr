@@ -1,26 +1,25 @@
 "use client";
 
-import Image from "next/image";
-import { SocialLinks } from "./ui";
+import { useEffect, useState } from "react";
+import { Logo, SocialLinks } from "./ui";
 import { useLang } from "./LangProvider";
-import { asset } from "@/lib/data";
-import { ENDERECO, MAPS_URL, TELEFONES } from "@/lib/contato";
+import { ENDERECO, MAPS_URL, NOME, TELEFONES } from "@/lib/contato";
+import { I18N } from "@/lib/data";
 
 export default function Footer() {
   const { lang } = useLang();
+  const t = I18N[lang];
   const pt = lang === "pt";
+  // Parte do ano do build, igual no HTML pronto e no navegador, e só depois da
+  // montagem troca pelo ano corrente.
+  const [ano, setAno] = useState(process.env.NEXT_PUBLIC_ANO_DO_BUILD);
+  useEffect(() => setAno(String(new Date().getFullYear())), []);
+
   return (
     <footer className="ft">
       <div className="container-wide ft-inner">
         <div className="ft-logo">
-          <Image
-            src={asset("/logo-wordmark-light.png")}
-            alt="Val de Almeida Jr — escritório de arte, desde 1987"
-            width={1600}
-            height={409}
-            /* sem style inline: a altura vem de .ft-logo img no CSS, que muda no celular
-               (style inline venceria a folha de estilo e estouraria o tamanho) */
-          />
+          <Logo tone="light" />
         </div>
         <div>
           <h4>{pt ? "Endereço" : "Address"}</h4>
@@ -33,9 +32,9 @@ export default function Footer() {
               {ENDERECO.cep}
             </a>
           </p>
-          <p style={{ marginTop: 12 }}>
+          <p className="ft-tel">
             {TELEFONES.map((tel) => (
-              <a key={tel.href} href={tel.href} style={{ display: "block" }}>
+              <a key={tel.href} href={tel.href}>
                 {tel.texto}
               </a>
             ))}
@@ -44,9 +43,9 @@ export default function Footer() {
         <div>
           <h4>{pt ? "Horário" : "Hours"}</h4>
           <p>
-            {pt ? "Segunda a sexta · 10h – 17h" : "Mon–Fri · 10am – 5pm"}
+            {t.hours}
             <br />
-            {pt ? "Visitas com agendamento" : "Visits by appointment"}
+            {t.byAppointment}
           </p>
           {/* Mesma ordem do contato: as redes vêm abaixo do horário. */}
           <SocialLinks className="ft-social" />
@@ -54,8 +53,7 @@ export default function Footer() {
       </div>
       <div className="container-wide ft-bottom">
         <span>
-          © {new Date().getFullYear()} Val de Almeida Jr — escritório de arte.{" "}
-          {pt ? "Todos os direitos reservados." : "All rights reserved."}
+          © {ano} {NOME}. {pt ? "Todos os direitos reservados." : "All rights reserved."}
         </span>
         <span>{pt ? "Desde 1987" : "Since 1987"}</span>
       </div>

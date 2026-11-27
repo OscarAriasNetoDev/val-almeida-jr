@@ -1,29 +1,83 @@
 "use client";
 
-import Icon from "./Icon";
+import Image from "next/image";
+import Icon, { type IconName } from "./Icon";
 import { useLang } from "./LangProvider";
-import { FACEBOOK_NOME, FACEBOOK_URL, INSTAGRAM_ARROBA, INSTAGRAM_URL } from "@/lib/contato";
+import { FACEBOOK_NOME, FACEBOOK_URL, INSTAGRAM_ARROBA, INSTAGRAM_URL, NOME } from "@/lib/contato";
+import { I18N, MEDIUMS, asset } from "@/lib/data";
+import type { Lang, Medium } from "@/lib/data";
 
-interface ButtonProps {
-  variant?: "primary" | "secondary" | "ghost";
+export function Button({
+  variant = "primary",
+  children,
+  onClick,
+  icon,
+}: {
+  variant?: "primary" | "secondary";
   children: React.ReactNode;
-  onClick?: () => void;
-  icon?: string;
-  type?: "button" | "submit";
-}
-
-export function Button({ variant = "primary", children, onClick, icon, type = "button" }: ButtonProps) {
+  onClick: () => void;
+  icon?: IconName;
+}) {
   return (
-    <button className={`btn btn-${variant}`} onClick={onClick} type={type}>
+    <button type="button" className={`btn btn-${variant}`} onClick={onClick}>
       {children}
       {icon && <Icon name={icon} size={16} />}
     </button>
   );
 }
 
-export function SocialLinks({ className }: { className?: string }) {
+/** Fileira de botões em que um fica marcado. */
+export function Filters<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: K; label: string }[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
   return (
-    <div className={className || "social"}>
+    <div className="filters">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          className={value === o.key ? "on" : ""}
+          aria-pressed={value === o.key}
+          onClick={() => onChange(o.key)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export type FiltroMeio = "todas" | Medium;
+
+export const opcoesDeMeio = (lang: Lang): { key: FiltroMeio; label: string }[] => [
+  { key: "todas", label: I18N[lang].allFilter },
+  ...MEDIUMS.map((m) => ({ key: m, label: I18N[lang].mediums[m] })),
+];
+
+/** Wordmark: "dark" para o topo claro, "light" para o rodapé escuro. */
+export function Logo({ tone, priority }: { tone: "dark" | "light"; priority?: boolean }) {
+  return (
+    <Image
+      src={asset(`/logo-wordmark-${tone}.png`)}
+      alt={`${NOME}, desde 1987`}
+      width={720}
+      height={184}
+      /* sem style inline: a altura vem de .hd-logo img / .ft-logo img no CSS, que
+         muda no celular (style inline venceria a folha de estilo) */
+      priority={priority}
+    />
+  );
+}
+
+export function SocialLinks({ className = "" }: { className?: string }) {
+  return (
+    <div className={`social ${className}`}>
       <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={`Instagram — ${INSTAGRAM_ARROBA}`}>
         <Icon name="instagram" size={18} />
       </a>

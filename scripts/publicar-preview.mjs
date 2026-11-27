@@ -14,6 +14,8 @@
 import { spawnSync } from "node:child_process";
 import { rmSync, existsSync } from "node:fs";
 import path from "node:path";
+import { DOMINIO } from "../next.config.mjs";
+import { urlPublicada } from "./url-publicada.mjs";
 
 const OUT = path.join(process.cwd(), "out");
 const BRANCH = "gh-pages";
@@ -54,7 +56,5 @@ run("git", ["remote", "add", "origin", remoto], emOut);
 run("git", ["push", "-q", "--force", "origin", BRANCH], emOut);
 rmSync(path.join(OUT, ".git"), { recursive: true, force: true });
 
-const slug = remoto.replace(/^.*github\.com[:/]/, "").replace(/\.git$/, "");
-const [dono, repo] = slug.split("/");
-console.log(`\npublicado em https://${dono}.github.io/${repo}/`);
+console.log(`\npublicado em ${urlPublicada(remoto, DOMINIO)}`);
 console.log("o GitHub leva cerca de um minuto para atualizar a página.");
