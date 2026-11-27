@@ -39,6 +39,29 @@ npm test                          # unitários + navegador
 
 Cada bug corrigido tem um teste, com um comentário dizendo qual era o problema.
 
+## Publicar na Cloudflare
+
+A hospedagem do site é a Cloudflare, no plano gratuito. Ela recebe o site estático na raiz do endereço, gerado por `npm run build:estatico`.
+
+```bash
+npm run previa:cloudflare      # testa em http://localhost:8787, sem publicar
+npx wrangler login             # só na primeira vez
+npm run publicar:cloudflare    # gera o site e publica
+```
+
+O endereço sai como `val-almeida-jr.<sua-conta>.workers.dev`. A configuração está em `wrangler.jsonc`.
+
+Para publicar a cada `git push`, conecte o repositório no painel (Workers & Pages) com:
+
+- **Build command:** `npm run build:estatico`
+- **Deploy command:** `npx wrangler deploy`
+
+Domínio próprio: adicione o domínio à conta, troque no registro.br os servidores DNS pelos que a Cloudflare indicar e associe o domínio ao Worker (Settings → Domains & Routes).
+
+### Cache
+
+As regras ficam em `lib/cache.mjs`, e o build as escreve em `out/_headers`.
+
 ## Prévia para o cliente
 
 O site vai ao ar como página estática no GitHub Pages, servido de uma subpasta:
@@ -57,11 +80,13 @@ Detalhes que essa configuração exige (todos já resolvidos, mas bom saber ao m
 
 - **O site roda em subpasta**, então o build usa `basePath`. O `<Link>` do Next aplica isso sozinho, mas o `<Image>` **não**, porque o build usa um loader próprio. Por isso todo caminho de `public/` passa pelo helper `asset()`, em `lib/data.ts`. Se uma imagem nova apontar direto para `/algo.jpg`, ela vai dar 404 na prévia.
 - **`out/.nojekyll`** é obrigatório. Sem ele o GitHub Pages passa o site pelo Jekyll, que ignora pastas iniciadas em underscore e derruba todo o `/_next/` — o site sai sem CSS nem JS.
-- **Versões reduzidas das obras.** Sem servidor não há otimização na hora, então o `build:pages` gera cada obra em 480, 800 e 1080px (`out/obras/w480/` etc.). As larguras ficam em `lib/miniaturas.mjs`. A foto grande (até 1800px) só é baixada quando a tela precisa.
+- **Versões reduzidas das obras.** Sem servidor não há otimização na hora, então o build estático gera cada obra em 480, 800 e 1080px (`out/obras/w480/` etc.). As larguras ficam em `lib/miniaturas.mjs`. A foto grande (até 1800px) só é baixada quando a tela precisa.
 
 O `npm run dev` e o `npm run build` continuam sem `basePath` — ele só liga com a variável `GITHUB_PAGES=true`, que o `build:pages` define.
 
-## Ligar um domínio próprio
+## Ligar um domínio próprio no GitHub Pages
+
+Vale só para o GitHub Pages. Para a Cloudflare, veja a seção de publicação acima.
 
 Hoje o site vive em `oscarariasnetodev.github.io/val-almeida-jr/`. Com domínio próprio ele passa a viver na raiz do domínio, e o `basePath` deixa de existir.
 
@@ -106,12 +131,13 @@ lib/
   contato.ts          nome, endereço, telefones, e-mail, redes e mapa
   miniaturas.mjs      larguras das versões reduzidas
   image-loader.ts     escolhe a versão de cada imagem no build estático
+  cache.mjs           regras de cache da hospedagem
 scripts/
   catalogo.mjs        arquivo original -> dados da obra (fonte de verdade)
   importar-imagens.mjs gera public/obras/, lib/acervo.json e _pendentes/
   conferir-imagens.mjs auditoria da pasta de originais (só lê)
   gerar-logo.mjs      gera as versões clara e escura da logo
-  build-pages.mjs     build estático
+  build-estatico.mjs  build estático (Cloudflare e Pages)
   publicar-preview.mjs publica no GitHub Pages
 public/
   obras/              uma imagem por obra

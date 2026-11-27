@@ -1,19 +1,22 @@
 import { LADO_MAX, MINIATURAS } from "./lib/miniaturas.mjs";
 
-// O site é publicado como páginas estáticas no GitHub Pages. Isso muda três
-// coisas, todas atrás da variável GITHUB_PAGES para o `npm run dev` continuar
-// rodando normal em http://localhost:3000/.
+// O site é publicado como páginas estáticas, em um de dois jeitos:
+//
+//   npm run build:estatico   na raiz do endereço (Cloudflare)
+//   npm run build:pages      numa subpasta, para o GitHub Pages
+//
+// Exportar estático muda três coisas, que ficam atrás das variáveis ligadas por
+// esses comandos para o `npm run dev` continuar rodando normal em
+// http://localhost:3000/.
 //
 //   output: "export"     gera HTML estático em out/, sem servidor
 //   images.loader        o otimizador de imagem do Next precisa de servidor; no
 //                        lugar dele vão versões reduzidas, geradas no build
-//   trailingSlash        /acervo/ vira acervo/index.html, que o Pages serve
-//
-// Use `npm run build:pages`, que liga a variável, gera as versões reduzidas e
-// escreve o .nojekyll.
+//   trailingSlash        /acervo/ vira acervo/index.html
 
 // ---------------------------------------------------------------------------
-// PARA LIGAR O DOMÍNIO PRÓPRIO: preencha DOMINIO abaixo e rode
+// DOMÍNIO PRÓPRIO NO GITHUB PAGES (na Cloudflare o domínio é ligado no painel
+// dela, e isto não é usado): preencha DOMINIO abaixo e rode
 // `npm run publicar-preview`. É só isso — o basePath some sozinho, porque num
 // domínio próprio o site fica na raiz, e o build passa a escrever o arquivo
 // CNAME que o GitHub Pages exige.
@@ -27,6 +30,7 @@ export const DOMINIO = ""; // ex.: "valalmeidajr.com.br"
 // (usuario.github.io/val-almeida-jr) e precisa de basePath.
 export const BASE_PATH = DOMINIO ? "" : "/val-almeida-jr";
 const paraPages = process.env.GITHUB_PAGES === "true";
+const estatico = paraPages || process.env.SITE_ESTATICO === "true";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -40,7 +44,8 @@ const nextConfig = {
     // O rodapé precisa partir do mesmo ano no HTML pronto e no navegador.
     NEXT_PUBLIC_ANO_DO_BUILD: String(new Date().getFullYear()),
   },
-  ...(paraPages && {
+  ...(paraPages && BASE_PATH && { basePath: BASE_PATH, assetPrefix: BASE_PATH }),
+  ...(estatico && {
     output: "export",
     trailingSlash: true,
     images: {
@@ -49,7 +54,6 @@ const nextConfig = {
       deviceSizes: [...MINIATURAS, LADO_MAX],
       imageSizes: [],
     },
-    ...(BASE_PATH && { basePath: BASE_PATH, assetPrefix: BASE_PATH }),
   }),
 };
 

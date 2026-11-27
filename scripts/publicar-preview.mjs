@@ -40,7 +40,7 @@ if (!remoto) {
 }
 
 // 1. build estático
-run("node", ["scripts/build-pages.mjs"]);
+run("node", ["scripts/build-estatico.mjs", "--pages"]);
 if (!existsSync(OUT)) {
   console.error("erro: out/ não existe depois do build");
   process.exit(1);

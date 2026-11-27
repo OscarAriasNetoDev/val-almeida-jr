@@ -6,6 +6,8 @@
 *.pem
 .env*
 .vercel
+/.wrangler
+.dev.vars*
 next-env.d.ts
 /_handoff
 .gstack/

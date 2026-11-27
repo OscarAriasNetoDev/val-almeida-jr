@@ -1,0 +1,11 @@
+// Cloudflare Workers servindo só arquivos estáticos: não há código no servidor.
+// Publicar: npm run publicar:cloudflare
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "val-almeida-jr",
+  "compatibility_date": "2026-11-24",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}
