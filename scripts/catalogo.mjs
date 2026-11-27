@@ -43,17 +43,21 @@ export const CATALOGO = [
   { src: "Amilcar de Castro, gravura litografia, 70x100cm, Certificada no Projeto Amilcar de Castro  (1).jpg", artista: "Amilcar de Castro", tecnica: "Litografia", alt: 70, larg: 100, meio: "Gravura",
     nota: "Certificada no Projeto Amilcar de Castro." },
   { src: "Amilcar de Castro, gravura litografia, 70x100cm, Certificada no Projeto Amilcar de Castro  (2).jpg", artista: "Amilcar de Castro", tecnica: "Litografia", alt: 100, larg: 70, meio: "Gravura",
-    nota: "Certificada no Projeto Amilcar de Castro.",
-    revisar: "O nome do arquivo diz 70x100 como as outras duas, mas esta gravura é vertical — registrada como 100 × 70 cm. Conferir." },
+    nota: "Certificada no Projeto Amilcar de Castro." },
   { src: "Amilcar de Castro, gravura litografia, 70x100cm, Certificada no Projeto Amilcar de Castro  (3).jpg", artista: "Amilcar de Castro", tecnica: "Litografia", alt: 70, larg: 100, meio: "Gravura",
     nota: "Certificada no Projeto Amilcar de Castro." },
 
   // ---- Antônio Bandeira ----
-  // Três aquarelas diferentes (conferido nas imagens).
-  { src: "Antonio Bandeira, aquarela, 25x34cm 25x35cm.jpg", artista: "Antônio Bandeira", tecnica: "Aquarela", alt: 25, larg: 34, meio: "Obra sobre papel",
-    revisar: "O nome do arquivo traz DUAS medidas: 25x34cm e 25x35cm. Ficou a primeira. Conferir qual é a certa." },
+  // Três aquarelas diferentes (conferido nas imagens), todas de 25 × 35 cm (a
+  // terceira é vertical). O primeiro arquivo traz também "25x34cm".
+  { src: "Antonio Bandeira, aquarela, 25x34cm 25x35cm.jpg", artista: "Antônio Bandeira", tecnica: "Aquarela", alt: 25, larg: 35, meio: "Obra sobre papel" },
   { src: "Antonio Bandeira, aquarela, 25x35cm.jpg", artista: "Antônio Bandeira", tecnica: "Aquarela", alt: 25, larg: 35, meio: "Obra sobre papel" },
   { src: "Antonio Bandeira, aquarela, 35x25cm.jpg", artista: "Antônio Bandeira", tecnica: "Aquarela", alt: 35, larg: 25, meio: "Obra sobre papel" },
+
+  // ---- Arcangelo Ianelli ----
+  // O arquivo traz só o sobrenome.
+  { src: "Ianelli, têmpera sobre tela, 100x80cm - Década 1970.jpeg", artista: "Arcangelo Ianelli", tecnica: "Têmpera sobre tela", alt: 100, larg: 80, meio: "Pintura",
+    nota: "Década de 1970." },
 
   // ---- Chen-Kong Fang ----
   // Nos arquivos aparece "FANG" em caixa alta; "sobte" é "sobre".
@@ -67,12 +71,12 @@ export const CATALOGO = [
     nota: "Década de 1980." },
 
   // ---- Di Cavalcanti ----
-  { src: "Di Cavalcanti, óleo sobre tela, 55x65cm - Década de 1979.jpg", artista: "Di Cavalcanti", ano: 1979, tecnica: "Óleo sobre tela", alt: 55, larg: 65, meio: "Pintura",
-    revisar: "O nome do arquivo diz \"Década de 1979\" — 1979 é ano, não década. Registrado como ano de 1979; conferir se não é a década de 1970." },
+  // O arquivo traz "Década de 1979"; o certo é a década de 1970.
+  { src: "Di Cavalcanti, óleo sobre tela, 55x65cm - Década de 1979.jpg", artista: "Di Cavalcanti", tecnica: "Óleo sobre tela", alt: 55, larg: 65, meio: "Pintura",
+    nota: "Década de 1970." },
 
   // ---- Dionísio Del Santo ----
-  { src: "Dionisio Del Santo, óleo sobre tela, 55x80cm, Fazendinha 1983.JPG", artista: "Dionísio Del Santo", titulo: "Fazendinha", ano: 1983, tecnica: "Óleo sobre tela", alt: 55, larg: 80, meio: "Pintura",
-    revisar: "Esta MESMA foto estava antes no acervo como \"acrílica sobre tela, 65x81cm, Bovino Cultura\". A proporção da foto (1,25) fecha com 65×81 e não com 55×80. Conferir técnica, medida e título." },
+  { src: "Dionisio Del Santo, óleo sobre tela, 55x80cm, Fazendinha 1983.JPG", artista: "Dionísio Del Santo", titulo: "Fazendinha", ano: 1983, tecnica: "Óleo sobre tela", alt: 55, larg: 80, meio: "Pintura" },
 
   // ---- Félix Toranzo ----
   { src: "Félix Toranzo, acrílica sobre tela, Díptico 120x102cm (Cada).jpg", artista: "Félix Toranzo", tecnica: "Acrílica sobre tela", alt: 120, larg: 102, meio: "Pintura",
@@ -85,19 +89,13 @@ export const CATALOGO = [
   { src: "Gabriela Brasilerio, acrílica sobre tela, 120x120cm.jpeg", artista: "Gabriela Brasileiro", tecnica: "Acrílica sobre tela", alt: 120, larg: 120, meio: "Pintura" },
   { src: "Gabriela Brasilerio, acrílica sobre tela, 150x120cm.jpeg", artista: "Gabriela Brasileiro", tecnica: "Acrílica sobre tela", alt: 150, larg: 120, meio: "Pintura" },
 
-  // ---- Ianelli ----
-  { src: "Ianelli, têmpera sobre tela, 100x80cm - Década 1970.jpeg", artista: "Ianelli", tecnica: "Têmpera sobre tela", alt: 100, larg: 80, meio: "Pintura",
-    nota: "Década de 1970.",
-    revisar: "O arquivo traz só o sobrenome. Confirmar se é Arcangelo Ianelli ou Thomaz Ianelli." },
-
   // ---- Iberê Camargo ----
   // O arquivo traz "Carmargo".
   { src: "Iberê Carmargo, óleo sobre cartão colado em madeira 70x100cm, reproduzido em catálogo da exposição do Artista.JPG", artista: "Iberê Camargo", tecnica: "Óleo sobre cartão colado em madeira", alt: 70, larg: 100, meio: "Pintura",
     nota: "Reproduzida em catálogo de exposição do artista." },
 
   // ---- Jorge dos Anjos ----
-  { src: "Jorge dos Anjos, escultura de aço cortem, 300x200cm.jpeg", artista: "Jorge dos Anjos", tecnica: "Escultura em aço corten", alt: 300, larg: 200, meio: "Escultura",
-    revisar: "As outras duas esculturas do artista têm três medidas (240x40x40 e 230x40x40); esta só tem duas. Falta a profundidade?" },
+  { src: "Jorge dos Anjos, escultura de aço cortem, 300x200cm.jpeg", artista: "Jorge dos Anjos", tecnica: "Escultura em aço corten", alt: 300, larg: 200, prof: 200, meio: "Escultura" },
   { src: "Jorge dos Anjos, escultura em aço cortem 240x40x40cm.jpeg", artista: "Jorge dos Anjos", tecnica: "Escultura em aço corten", alt: 240, larg: 40, prof: 40, meio: "Escultura" },
   { src: "Jorge dos Anjos, escultura em aço cortem e tinta automotiva, 230x40x40cm.jpeg", artista: "Jorge dos Anjos", tecnica: "Escultura em aço corten e tinta automotiva", alt: 230, larg: 40, prof: 40, meio: "Escultura" },
 
@@ -114,8 +112,7 @@ export const CATALOGO = [
 
   // ---- Rubens Matuck ----
   { src: "Rubens Matuck, óleo sobre tela, Díptico, 100x160, 2000.png", artista: "Rubens Matuck", ano: 2000, tecnica: "Óleo sobre tela", alt: 100, larg: 160, meio: "Pintura",
-    nota: "Díptico.",
-    revisar: "A medida vem sem unidade no nome do arquivo e não diz se 100x160 é cada painel ou o conjunto." },
+    nota: "Díptico." },
 
   // ---- Samson Flexor ----
   // O arquivo traz "Sansom" e "obra produzida no livro"; o certo é reproduzida,
@@ -131,8 +128,7 @@ export const CATALOGO = [
 
   // ---- Sérgio Telles ----
   // O arquivo traz "olé sobre placa".
-  { src: "Sérgio Telles, olé sobre placa 60x80cm.jpeg", artista: "Sérgio Telles", tecnica: "Óleo sobre placa", alt: 60, larg: 80, meio: "Pintura",
-    revisar: "Esta MESMA foto estava antes no acervo como \"óleo sobre tela, natureza-morta, 69x80cm\". Mudaram o suporte e a medida, e o título sumiu. Conferir." },
+  { src: "Sérgio Telles, olé sobre placa 60x80cm.jpeg", artista: "Sérgio Telles", tecnica: "Óleo sobre placa", alt: 60, larg: 80, meio: "Pintura" },
 
   // ---- Victor Lema Rique ----
   { src: "Victor Lema Riquê , acrilica sobre tela, 200x170cm, 1995 (rep Catalogo Nara Roesler).jpeg", artista: "Victor Lema Rique", ano: 1995, tecnica: "Acrílica sobre tela", alt: 200, larg: 170, meio: "Pintura",

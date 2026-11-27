@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Logo, SocialLinks } from "./ui";
 import { useLang } from "./LangProvider";
-import { ENDERECO, MAPS_URL, NOME, TELEFONES } from "@/lib/contato";
+import { EMAIL_DEV, ENDERECO, MAPS_URL, NOME, TELEFONES } from "@/lib/contato";
 import { I18N } from "@/lib/data";
 
 export default function Footer() {
@@ -56,6 +56,10 @@ export default function Footer() {
           © {ano} {NOME}. {pt ? "Todos os direitos reservados." : "All rights reserved."}
         </span>
         <span>{pt ? "Desde 1987" : "Since 1987"}</span>
+        <span className="ft-dev">
+          {pt ? "Gostou deste site? Fale com quem desenvolveu:" : "Like this website? Contact the developer:"}{" "}
+          <a href={`mailto:${EMAIL_DEV}`}>{EMAIL_DEV}</a>
+        </span>
       </div>
     </footer>
   );

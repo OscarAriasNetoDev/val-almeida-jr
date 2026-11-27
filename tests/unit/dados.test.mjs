@@ -28,3 +28,21 @@ test("anotação interna não vai para o site", () => {
   const publicado = readFileSync("lib/data.ts", "utf8") + readFileSync("lib/acervo.json", "utf8");
   assert.doesNotMatch(publicado, /\breview\b|\brevisar\b|Confirmar se|Conferir/);
 });
+
+// Dados confirmados pelo cliente em 27/11/2026. O pior erro: um Di Cavalcanti
+// datado de 1979, três anos depois da morte do artista.
+test("dados confirmados pelo cliente", () => {
+  const obra = (id) => ARTWORKS.find((w) => w.id === id);
+
+  const di = obra("di-cavalcanti-55x65");
+  assert.equal(di.year, undefined);
+  assert.equal(di.note, "Década de 1970.");
+
+  const bandeira = ARTWORKS.filter((w) => w.artist === "antonio-bandeira");
+  assert.deepEqual(bandeira.map((w) => `${w.h}x${w.w}`).sort(), ["25x35", "25x35", "35x25"]);
+
+  assert.ok(obra("arcangelo-ianelli-100x80"));
+  assert.ok(!ARTWORKS.some((w) => w.artistName === "Ianelli"));
+
+  assert.equal(obra("jorge-dos-anjos-300x200x200")?.d, 200);
+});

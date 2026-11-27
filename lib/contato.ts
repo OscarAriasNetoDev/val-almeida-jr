@@ -57,3 +57,6 @@ export const FACEBOOK_URL = "https://www.facebook.com/val.almeidajr";
 export const FACEBOOK_NOME = "Val Almeida Jr";
 
 export const EMAIL = "valgaleria@uol.com.br";
+
+/** Contato de quem desenvolveu o site, no pé da página. */
+export const EMAIL_DEV = "oscar.arias.netojob@gmail.com";

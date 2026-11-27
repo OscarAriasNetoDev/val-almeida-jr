@@ -121,3 +121,21 @@ test("com movimento reduzido, o botão do topo leva direto à seção", async ({
   });
   expect(topo).toBeLessThan(200);
 });
+
+for (const largura of [360, 1280]) {
+  test(`rodapé traz o contato de quem fez o site, legível em ${largura}px`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: 800 });
+    for (const caminho of ["./", "acervo/"]) {
+      await page.goto(caminho);
+      const link = page.locator('footer a[href="mailto:oscar.arias.netojob@gmail.com"]');
+      await expect(link).toHaveText("oscar.arias.netojob@gmail.com");
+      const caixa = await link.boundingBox();
+      expect(caixa.x).toBeGreaterThanOrEqual(0);
+      expect(caixa.x + caixa.width).toBeLessThanOrEqual(largura);
+      await expect(link).toHaveCSS("font-size", "12px");
+    }
+    await page.locator(largura < 640 ? ".hd-burger" : ".hd .lang button >> nth=1").click();
+    if (largura < 640) await page.locator(".mmenu .lang button", { hasText: "EN" }).click();
+    await expect(page.locator(".ft-dev")).toContainText("Like this website?");
+  });
+}
